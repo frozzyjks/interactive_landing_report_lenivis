@@ -36,7 +36,8 @@ function doPost(e) {
   try {
     handleRequest_(e);
   } catch (error) {
-    console.error(`doPost: ${error && error.stack ? error.stack : error}`);
+    console.error(`doPost: ${describeError_(error)}`);
+    notifyFailure_(e, error);
   }
   return ContentService.createTextOutput('ok');
 }
@@ -78,8 +79,8 @@ function handleRequest_(e) {
   try {
     appendEmails_(emails, message);
   } catch (error) {
-    console.error(`Не удалось записать в таблицу: ${error && error.stack ? error.stack : error}`);
-    sendMessage_(config.botToken, chatId, MESSAGES.failed);
+    console.error(`Не удалось записать в таблицу: ${describeError_(error)}`);
+    sendMessage_(config.botToken, chatId, failureText_(error));
     return;
   }
 
@@ -95,6 +96,28 @@ function parseUpdate_(e) {
   } catch (error) {
     console.warn('Некорректный JSON в запросе');
     return null;
+  }
+}
+
+function describeError_(error) {
+  return error && error.stack ? error.stack : String(error);
+}
+
+/** Текст ошибки для пользователя; технические детали показываются только при Script Property DEBUG=1. */
+function failureText_(error) {
+  const details = readProperty_('DEBUG') === '1' && error && error.message ? `\n\n${error.message}` : '';
+  return `${MESSAGES.failed}${details}`;
+}
+
+/** Если запрос прошёл проверку secret, но обработка упала, пользователь не остаётся без ответа. */
+function notifyFailure_(e, error) {
+  try {
+    if (!e || !e.parameter || e.parameter.secret !== readProperty_('WEBHOOK_SECRET')) return;
+    const update = parseUpdate_(e);
+    const chatId = update && update.message && update.message.chat && update.message.chat.id;
+    if (chatId) sendMessage_(readProperty_('BOT_TOKEN'), chatId, failureText_(error));
+  } catch (innerError) {
+    console.error(`notifyFailure_: ${describeError_(innerError)}`);
   }
 }
 
@@ -146,6 +169,9 @@ function buildRows(emails, message, now) {
 
 function getSheet_() {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) {
+    throw new Error('Скрипт не привязан к таблице. Создайте его из таблицы: Расширения → Apps Script.');
+  }
   let sheet = spreadsheet.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = spreadsheet.insertSheet(SHEET_NAME);
@@ -191,21 +217,40 @@ function sendMessage_(botToken, chatId, text) {
 
 /* ───────────── Конфигурация и настройка (запускаются вручную) ───────────── */
 
+function readProperty_(name) {
+  const value = PropertiesService.getScriptProperties().getProperty(name);
+  return value ? value.trim() : '';
+}
+
 function getConfig_() {
-  const properties = PropertiesService.getScriptProperties();
-  const botToken = properties.getProperty('BOT_TOKEN');
-  const webhookSecret = properties.getProperty('WEBHOOK_SECRET');
+  const botToken = readProperty_('BOT_TOKEN');
+  const webhookSecret = readProperty_('WEBHOOK_SECRET');
   if (!botToken || !webhookSecret) {
     throw new Error('Не заданы Script Properties BOT_TOKEN и WEBHOOK_SECRET');
   }
   return { botToken, webhookSecret };
 }
 
-/** Один раз после деплоя веб-приложения: регистрирует webhook в Telegram. */
+/** Адрес опубликованного веб-приложения: https://script.google.com/.../exec (тестовый /dev не подходит). */
+function isDeployedWebAppUrl(url) {
+  return typeof url === 'string' && /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(url);
+}
+
+/**
+ * Один раз после деплоя веб-приложения: регистрирует webhook в Telegram.
+ * Адрес берётся из Script Property WEB_APP_URL (Deploy → Manage deployments → Web app URL, оканчивается на /exec).
+ * Автоопределение через ScriptApp.getService().getUrl() не используется: из редактора оно возвращает
+ * тестовый адрес /dev, который требует входа в Google (Telegram получает 401).
+ */
 function setWebhook() {
   const { botToken, webhookSecret } = getConfig_();
-  const baseUrl = ScriptApp.getService().getUrl();
-  if (!baseUrl) throw new Error('Сначала опубликуйте веб-приложение: Deploy → New deployment → Web app');
+  const baseUrl = readProperty_('WEB_APP_URL');
+  if (!isDeployedWebAppUrl(baseUrl)) {
+    throw new Error(
+      'Задайте Script Property WEB_APP_URL: адрес веб-приложения из Deploy → Manage deployments ' +
+        '(вида https://script.google.com/macros/s/.../exec, не /dev).',
+    );
+  }
 
   const url = `${baseUrl}?secret=${encodeURIComponent(webhookSecret)}`;
   const response = UrlFetchApp.fetch(`${TELEGRAM_API}/bot${botToken}/setWebhook`, {
@@ -217,6 +262,28 @@ function setWebhook() {
   console.log(`setWebhook: ${response.getResponseCode()} ${response.getContentText()}`);
 }
 
+/**
+ * Самопроверка настройки: запустите из редактора до проверки бота.
+ * Первый запуск запросит доступ к таблице; ошибки (нет привязки к таблице, неверный токен) выводятся в журнал.
+ */
+function checkSetup() {
+  const { botToken } = getConfig_();
+
+  const sheet = getSheet_();
+  console.log(`Таблица: «${SpreadsheetApp.getActiveSpreadsheet().getName()}», лист «${sheet.getName()}» доступен`);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(LOCK_TIMEOUT_MS);
+  lock.releaseLock();
+  CacheService.getScriptCache().put('check_setup', '1', 60);
+
+  const response = UrlFetchApp.fetch(`${TELEGRAM_API}/bot${botToken}/getMe`, { muteHttpExceptions: true });
+  if (response.getResponseCode() !== 200) {
+    throw new Error(`Telegram отклонил BOT_TOKEN (код ${response.getResponseCode()}). Проверьте токен.`);
+  }
+  console.log('Telegram принял токен. Настройка в порядке.');
+}
+
 /** Диагностика: показывает, как Telegram видит webhook (ошибки доставки и т. п.). */
 function getWebhookInfo() {
   const { botToken } = getConfig_();
@@ -226,5 +293,16 @@ function getWebhookInfo() {
 
 // Для локальных тестов в Node; в Google Apps Script `module` не определён.
 if (typeof module !== 'undefined') {
-  module.exports = { doPost, doGet, extractEmails, buildRows, SHEET_NAME, SHEET_HEADERS, MESSAGES };
+  module.exports = {
+    doPost,
+    doGet,
+    setWebhook,
+    checkSetup,
+    extractEmails,
+    buildRows,
+    isDeployedWebAppUrl,
+    SHEET_NAME,
+    SHEET_HEADERS,
+    MESSAGES,
+  };
 }

@@ -8,13 +8,14 @@ const SECRET = 'test-secret';
 const TOKEN = '123:ABC';
 
 /** Загружает Apps Script-код в изолированный контекст с моками сервисов Google. */
-function createEnvironment({ properties = { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SECRET }, telegramStatus = 200, failSheet = false } = {}) {
+function createEnvironment({ properties = { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SECRET }, telegramStatus = 200, failSheet = false, noSpreadsheet = false, failCache = false } = {}) {
   const sheetRows = [];
   const telegramCalls = [];
   const cache = new Map();
   const numberFormats = [];
 
   const sheet = {
+    getName: () => 'Задача 2',
     getLastRow: () => sheetRows.length + 1, // + строка заголовков
     getRange: (row, column, rowCount) => ({
       setNumberFormat: (format) => numberFormats.push({ row, column, rowCount, format }),
@@ -34,16 +35,23 @@ function createEnvironment({ properties = { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SE
     ContentService: { createTextOutput: (text) => ({ text }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (key) => properties[key] ?? null }) },
     CacheService: {
-      getScriptCache: () => ({ get: (key) => cache.get(key) ?? null, put: (key, value) => cache.set(key, value) }),
+      getScriptCache: () => ({
+        get: (key) => {
+          if (failCache) throw new Error('cache unavailable');
+          return cache.get(key) ?? null;
+        },
+        put: (key, value) => cache.set(key, value),
+      }),
     },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({ getSheetByName: () => sheet, insertSheet: () => sheet }),
+      getActiveSpreadsheet: () =>
+        noSpreadsheet ? null : { getName: () => 'Книга', getSheetByName: () => sheet, insertSheet: () => sheet },
       flush() {},
     },
     UrlFetchApp: {
       fetch: (url, options) => {
-        telegramCalls.push({ url, body: JSON.parse(options.payload) });
+        telegramCalls.push({ url, body: options.payload ? JSON.parse(options.payload) : null });
         return { getResponseCode: () => telegramStatus, getContentText: () => '{}' };
       },
     },
@@ -191,5 +199,85 @@ describe('doPost', () => {
     const unconfigured = createEnvironment({ properties: {} });
     assert.equal(unconfigured.api.doPost(request(update('user@example.com'))).text, 'ok');
     assert.equal(unconfigured.sheetRows.length, 0);
+  });
+});
+
+describe('setWebhook', () => {
+  const EXEC_URL = 'https://script.google.com/macros/s/AKfycbTest_123-abc/exec';
+  const withUrl = (WEB_APP_URL) =>
+    createEnvironment({ properties: { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SECRET, WEB_APP_URL } });
+
+  it('регистрирует webhook на /exec с секретом в адресе', () => {
+    const env = withUrl(EXEC_URL);
+    env.api.setWebhook();
+    assert.equal(env.telegramCalls.length, 1);
+    assert.ok(env.telegramCalls[0].url.endsWith(`/bot${TOKEN}/setWebhook`));
+    assert.equal(env.telegramCalls[0].body.url, `${EXEC_URL}?secret=${SECRET}`);
+    assert.deepEqual(Array.from(env.telegramCalls[0].body.allowed_updates), ['message']);
+  });
+
+  it('не принимает тестовый адрес /dev (он требует входа в Google и даёт 401)', () => {
+    const env = withUrl('https://script.google.com/macros/s/AKfycbTest_123-abc/dev');
+    assert.throws(() => env.api.setWebhook(), /WEB_APP_URL/);
+    assert.equal(env.telegramCalls.length, 0);
+  });
+
+  it('требует задать WEB_APP_URL', () => {
+    assert.throws(() => withUrl(undefined).api.setWebhook(), /WEB_APP_URL/);
+  });
+
+  it('проверяет формат адреса развёртывания', () => {
+    const { api } = createEnvironment();
+    assert.equal(api.isDeployedWebAppUrl(EXEC_URL), true);
+    assert.equal(api.isDeployedWebAppUrl('https://script.google.com/a/macros/example.com/s/AKfy_1/exec'), true);
+    for (const bad of ['', undefined, 'http://script.google.com/macros/s/A/exec', 'https://evil.com/macros/s/A/exec', `${EXEC_URL}?x=1`]) {
+      assert.equal(api.isDeployedWebAppUrl(bad), false, String(bad));
+    }
+  });
+});
+
+describe('диагностика и сообщения об ошибках', () => {
+  it('при неожиданной ошибке (не при записи) пользователь получает ответ', () => {
+    const env = createEnvironment({ failCache: true });
+    assert.equal(env.api.doPost(request(update('user@example.com'))).text, 'ok');
+    assert.equal(env.telegramCalls.length, 1);
+    assert.equal(env.telegramCalls[0].body.text, env.api.MESSAGES.failed);
+  });
+
+  it('не отвечает на запросы с неверным secret даже при ошибке', () => {
+    const env = createEnvironment({ failCache: true });
+    env.api.doPost(request(update('user@example.com'), 'wrong'));
+    assert.equal(env.telegramCalls.length, 0);
+  });
+
+  it('при DEBUG=1 добавляет текст ошибки в ответ', () => {
+    const env = createEnvironment({
+      failSheet: true,
+      properties: { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SECRET, DEBUG: '1' },
+    });
+    env.api.doPost(request(update('user@example.com')));
+    assert.match(env.telegramCalls[0].body.text, /sheet unavailable/);
+  });
+
+  it('без DEBUG технические детали пользователю не показываются', () => {
+    const env = createEnvironment({ failSheet: true });
+    env.api.doPost(request(update('user@example.com')));
+    assert.doesNotMatch(env.telegramCalls[0].body.text, /sheet unavailable/);
+  });
+
+  it('если скрипт не привязан к таблице, говорит об этом явно', () => {
+    const env = createEnvironment({
+      noSpreadsheet: true,
+      properties: { BOT_TOKEN: TOKEN, WEBHOOK_SECRET: SECRET, DEBUG: '1' },
+    });
+    env.api.doPost(request(update('user@example.com')));
+    assert.match(env.telegramCalls[0].body.text, /не привязан к таблице/);
+    assert.throws(() => env.api.checkSetup(), /не привязан к таблице/);
+  });
+
+  it('checkSetup проходит при корректной настройке и ловит неверный токен', () => {
+    assert.doesNotThrow(() => createEnvironment().api.checkSetup());
+    assert.throws(() => createEnvironment({ telegramStatus: 401 }).api.checkSetup(), /BOT_TOKEN/);
+    assert.throws(() => createEnvironment({ properties: {} }).api.checkSetup(), /BOT_TOKEN/);
   });
 });

@@ -24,7 +24,7 @@ tests/                тесты (node:test)
 
 ```bash
 npm start          # http://localhost:8080  (python3 -m http.server)
-npm test           # 60 тестов, Node >= 20, зависимости не нужны
+npm test           # 70 тестов, Node >= 20, зависимости не нужны
 ```
 
 Открывать `index.html` двойным кликом (`file://`) нельзя: браузеры блокируют ES-модули. Нужен любой статический сервер.
@@ -69,10 +69,11 @@ npx vercel --prod          # или Netlify Drop / GitHub Pages / Cloudflare Pag
 2. **Таблица.** Создайте Google Таблицу. Лист 1 назовите «Задание №1» и вставьте ссылки на страницу, исходники, вывод и время работы. Лист «Задача 2» бот создаст сам.
 3. **Скрипт.** В таблице откройте *Расширения → Apps Script* и вставьте содержимое `Code.js`.
 4. **Секреты.** *Project Settings → Script properties* → добавьте `BOT_TOKEN` (токен из BotFather) и `WEBHOOK_SECRET` (любая длинная случайная строка, например из `openssl rand -hex 24`).
-5. **Публикация.** *Deploy → New deployment → Web app*. Параметры: Execute as — *Me*, Who has access — *Anyone*. Разрешите доступ к таблице и внешним запросам.
-6. **Webhook.** В редакторе выберите функцию `setWebhook` и нажмите *Run*. Ошибок в логе быть не должно. Состояние webhook покажет `getWebhookInfo`.
-7. **Проверка.** Отправьте боту `test@example.com`: адрес появится на листе «Задача 2», бот ответит «Сохранил».
-8. **Доступ.** *Share → Anyone with the link → Viewer* (или Editor, если так требует анкета). Вставьте ссылки на таблицу и на бота (`https://t.me/<имя_бота>`) в [анкету](https://forms.yandex.ru/cloud/6b227b78aeb3521c78550982).
+5. **Публикация.** *Deploy → New deployment → Web app*. Параметры: Execute as — *Me*, Who has access — *Anyone*. Разрешите доступ к таблице и внешним запросам. Скопируйте Web app URL (оканчивается на `/exec`) и добавьте его в Script properties как `WEB_APP_URL`. Адрес с `/dev` не подходит: он требует входа в Google, и Telegram получит `401`.
+6. **Webhook.** В редакторе выберите функцию `setWebhook` и нажмите *Run*. Ошибок в логе быть не должно. Состояние webhook покажет `getWebhookInfo`: в `url` должен быть адрес с `/exec`, а `last_error_message` — отсутствовать.
+7. **Самопроверка.** Запустите функцию `checkSetup`: она проверит доступ к таблице, токен и блокировки. При первом запуске Google попросит разрешить доступ к таблице. Если нужно видеть причину ошибок в чате, добавьте Script Property `DEBUG` = `1`.
+8. **Проверка.** Отправьте боту `test@example.com`: адрес появится на листе «Задача 2», бот ответит «Сохранил».
+9. **Доступ.** *Share → Anyone with the link → Viewer* (или Editor, если так требует анкета). Вставьте ссылки на таблицу и на бота (`https://t.me/<имя_бота>`) в [анкету](https://forms.yandex.ru/cloud/6b227b78aeb3521c78550982).
 
 Важное при повторном деплое: после правок кода делайте *Manage deployments → Edit → New version*. URL остаётся прежним, а новая версия кода начинает отвечать. Если создать *New deployment*, URL изменится, и `setWebhook` придётся запустить заново.
 
