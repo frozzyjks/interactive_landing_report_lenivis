@@ -1,0 +1,14 @@
+{
+  "name": "novaskill-sales-report",
+  "version": "1.0.0",
+  "description": "Интерактивный лендинг-отчёт: стоит ли NovaSkill переходить на собственный отдел продаж",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

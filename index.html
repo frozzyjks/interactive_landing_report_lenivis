@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NovaSkill — собственный отдел продаж: решение и расчёт штата</title>
+    <meta
+      name="description"
+      content="Интерактивный отчёт для коммерческого директора NovaSkill: стоит ли переходить от аутсорсингового отдела продаж к собственной команде и какой штат для этого нужен."
+    />
+    <meta name="theme-color" content="#14284b" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314284b'/%3E%3Cpath d='M9 23V9l14 14V9' fill='none' stroke='%232dd4bf' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script type="module" src="src/main.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <span class="brand"><span class="brand__mark" aria-hidden="true"></span>NovaSkill <span class="brand__sub">· отдел продаж</span></span>
+        <button type="button" class="btn btn--primary btn--sm" data-open-reco>Показать рекомендацию</button>
+      </div>
+    </header>
+
+    <main>
+      <noscript>
+        <p class="container noscript">Для работы интерактивного отчёта нужен включённый JavaScript.</p>
+      </noscript>
+
+      <!-- 1. Решение -->
+      <section class="hero" id="verdict" aria-labelledby="verdict-title">
+        <div class="container">
+          <p class="eyebrow">Решение для коммерческого директора · июнь–август 2026</p>
+          <h1 id="verdict-title">Переходить на собственный отдел продаж — <span class="accent">да, поэтапно</span></h1>
+          <p class="hero__lead">
+            Поток вырос в <b><span data-bind="growthX"></span>×</b> за три месяца, а <b><span data-bind="eveningShare"></span>%</b> контактов приходит за
+            четыре вечерних часа. Нужна команда из <b><span data-bind="reserveHeadcount"></span> менеджеров</b>
+            (<span data-bind="requiredPerShift"></span> в смену). Пики запусков закрываем подрядчиком.
+          </p>
+
+          <ul class="hero__stats">
+            <li class="stat">
+              <span class="stat__value" data-bind="requiredPerShift"></span>
+              <span class="stat__label">менеджеров в смену</span>
+              <span class="stat__note" data-bind="heroRequiredNote"></span>
+            </li>
+            <li class="stat">
+              <span class="stat__value" data-bind="baseHeadcount"></span>
+              <span class="stat__label">базовый штат, график 5/2</span>
+              <span class="stat__note" data-bind="heroBaseNote"></span>
+            </li>
+            <li class="stat stat--accent">
+              <span class="stat__value" data-bind="reserveHeadcount"></span>
+              <span class="stat__label">штат с резервом</span>
+              <span class="stat__note" data-bind="heroReserveNote"></span>
+            </li>
+          </ul>
+
+          <div class="hero__actions">
+            <button type="button" class="btn btn--accent" data-open-reco>Показать рекомендацию</button>
+            <a class="btn btn--ghost" href="#team">Проверить свой сценарий ↓</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Ключевые показатели и динамика -->
+      <section class="section" id="dynamics" aria-labelledby="dynamics-title">
+        <div class="container">
+          <header class="section__head">
+            <div>
+              <h2 id="dynamics-title">Поток растёт: ключевые показатели</h2>
+              <p class="section__sub">Выберите месяц — показатели и график обновятся.</p>
+            </div>
+            <div data-segmented="period" aria-label="Период"></div>
+          </header>
+
+          <div class="kpis">
+            <article class="kpi">
+              <p class="kpi__label">Новых тёплых контактов в день</p>
+              <p class="kpi__value" data-bind="kpiWarm"></p>
+              <p class="kpi__delta" data-bind="kpiWarmDelta"></p>
+            </article>
+            <article class="kpi">
+              <p class="kpi__label">Горячих заявок в день</p>
+              <p class="kpi__value" data-bind="kpiHot"></p>
+              <p class="kpi__delta" data-bind="kpiHotDelta"></p>
+            </article>
+            <article class="kpi">
+              <p class="kpi__label">Тёплых контактов на 1 горячую заявку</p>
+              <p class="kpi__value" data-bind="kpiRatio"></p>
+              <p class="kpi__delta" data-bind="kpiRatioNote"></p>
+            </article>
+          </div>
+
+          <div class="charts">
+            <figure class="chart card">
+              <figcaption>Тёплые контакты в день</figcaption>
+              <div class="bars" data-chart="warm"></div>
+            </figure>
+            <figure class="chart card">
+              <figcaption>Горячие заявки в день</figcaption>
+              <div class="bars bars--hot" data-chart="hot"></div>
+            </figure>
+          </div>
+
+          <p class="launch card">
+            <span class="launch__title">В дни живого запуска</span>
+            <span><b data-bind="launchAvg"></b> новых контактов в среднем</span>
+            <span>пик <b data-bind="launchPeak"></b></span>
+            <span><b data-bind="launchHotPeak"></b> горячих заявок в пик</span>
+            <span>длится <b data-bind="launchDays"></b> дня</span>
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Воронка -->
+      <section class="section section--tinted" id="funnel" aria-labelledby="funnel-title">
+        <div class="container">
+          <header class="section__head">
+            <div>
+              <h2 id="funnel-title">Воронка: от обращения до оплаты</h2>
+              <p class="section__sub">
+                Доли «из 100» и оценка в день для периода: <b data-bind="funnelPeriodLabel"></b>.
+              </p>
+            </div>
+            <div data-segmented="funnel" aria-label="Тип воронки"></div>
+          </header>
+
+          <div class="card funnel">
+            <h3 class="funnel__title"><span data-bind="funnelLabel"></span>: из 100 до оплаты доходят <b data-bind="funnelPaidPer100"></b></h3>
+            <ol class="funnel__rows" data-funnel-rows></ol>
+            <p class="funnel__insight" data-bind="funnelInsight"></p>
+            <p class="funnel__foot">
+              ≈ <b data-bind="funnelPaidPerDay"></b> полных оплат в день из этой воронки (при тех же конверсиях).
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Поток и скорость -->
+      <section class="section" id="flow" aria-labelledby="flow-title">
+        <div class="container">
+          <header class="section__head">
+            <div>
+              <h2 id="flow-title">Почему сейчас теряем: вечерний пик и медленный ответ</h2>
+              <p class="section__sub">Отдел работает 7 дней в неделю, лиды приходят вечером — а отвечают на следующий день.</p>
+            </div>
+          </header>
+
+          <div class="flow-grid">
+            <article class="card">
+              <h3>Когда приходит поток</h3>
+              <div class="timeline" role="img" aria-label="Шкала суток: вечернее окно с 18:30 до 22:30 выделено">
+                <span class="timeline__window" data-timeline-window></span>
+              </div>
+              <div class="timeline__ticks" aria-hidden="true"><span>0:00</span><span>12:00</span><span>24:00</span></div>
+              <p class="big"><span data-bind="eveningShare"></span>% контактов <small>за <span data-bind="eveningHours"></span> часа, <span data-bind="eveningWindow"></span></small></p>
+              <p class="muted">Это в <b data-bind="eveningDensity"></b> раза плотнее, чем в остальные 20 часов. Остальные <span data-bind="eveningRest"></span>% распределены по суткам.</p>
+            </article>
+
+            <article class="card">
+              <h3>Скорость обработки сейчас</h3>
+              <ul class="mini-stats">
+                <li><b data-bind="speedMedian"></b><span>медиана первого касания</span></li>
+                <li><b><span data-bind="speed15"></span>%</b><span>получают ответ за 15 минут</span></li>
+                <li><b><span data-bind="speed3h"></span>%</b><span>получают ответ за 3 рабочих часа</span></li>
+                <li><b><span data-bind="speedAuto"></span>%</b><span>сообщений сначала получают только автоответ</span></li>
+              </ul>
+            </article>
+
+            <article class="card card--wide">
+              <h3>Аутсорс-команда: часов хватает, скорости нет</h3>
+              <ul class="mini-stats mini-stats--row">
+                <li><b data-bind="cStaff"></b><span>менеджеров в штате подрядчика</span></li>
+                <li><b data-bind="cOnShift"></b><span>в среднем в смене</span></li>
+                <li><b><span data-bind="cActivity"></span> ч</b><span>активности на менеджера в день</span></li>
+                <li><b>≈<span data-bind="cActivityTotal"></span> ч</b><span>активности всей смены против <span data-bind="demandHours"></span> ч нужной работы</span></li>
+              </ul>
+              <p class="muted">
+                Вывод: проблема не в численности, а в расписании (вечернее окно), приоритетах (горячие заявки) и контроле ответа.
+                Именно это даёт собственная команда.
+              </p>
+              <details class="details">
+                <summary>Остальные показатели подрядчика</summary>
+                <ul class="details__list">
+                  <li>Попыток звонка на менеджера в день: <b data-bind="cCalls"></b></li>
+                  <li>Сообщений на менеджера в день: <b data-bind="cMessages"></b></li>
+                  <li>Телефон полностью, включая гудки: <b data-bind="cPhone"></b> минут в день</li>
+                </ul>
+              </details>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Загрузка команды и штат -->
+      <section class="section section--tinted" id="team" aria-labelledby="team-title">
+        <div class="container">
+          <header class="section__head">
+            <div>
+              <h2 id="team-title">Загрузка команды и расчёт штата</h2>
+              <p class="section__sub">
+                Расчёт на текущий поток (август): <b data-bind="demandHours"></b> ч полезной работы в день, один менеджер даёт
+                <b data-bind="usefulHours"></b> ч за смену.
+              </p>
+            </div>
+          </header>
+
+          <div class="team-grid">
+            <article class="card calc" aria-live="polite">
+              <div data-segmented="scenario" aria-label="Сценарий нагрузки"></div>
+              <p class="calc__context">
+                <span data-bind="scenarioLabel"></span>: <b data-bind="teamScenarioContacts"></b> контактов в день ≈
+                <b data-bind="teamDemand"></b> ч работы. Нужно <b data-bind="teamScenarioRequired"></b> в смену.
+              </p>
+
+              <div class="slider">
+                <label for="managers" class="slider__label">Менеджеров в смене: <output id="managers-output" for="managers" data-bind="teamManagers"></output></label>
+                <input type="range" id="managers" name="managers" step="1" />
+                <div class="slider__presets">
+                  <button type="button" class="chip" data-preset="required">По расчёту: <span data-bind="teamScenarioRequired"></span></button>
+                  <button type="button" class="chip" data-preset="contractor">Как у подрядчика: <span data-bind="cOnShiftRounded"></span></button>
+                </div>
+              </div>
+
+              <div class="status" data-status>
+                <span class="status__pill" data-bind="teamStatusLabel"></span>
+                <span class="status__load"><b data-bind="teamLoadPct"></b> загрузки</span>
+              </div>
+
+              <div class="gauge" aria-hidden="true">
+                <div class="gauge__zones" data-gauge-zones>
+                  <span class="gauge__zone gauge__zone--reserve"></span>
+                  <span class="gauge__zone gauge__zone--balance"></span>
+                  <span class="gauge__zone gauge__zone--deficit"></span>
+                </div>
+                <span class="gauge__pointer" data-gauge-pointer></span>
+                <div class="gauge__ticks" data-gauge-ticks></div>
+              </div>
+
+              <dl class="calc__metrics">
+                <div><dt>Нагрузка на менеджера</dt><dd><b data-bind="teamHoursPerManager"></b> ч из <span data-bind="usefulHours"></span> ч</dd></div>
+                <div><dt>Контактов на менеджера</dt><dd><b data-bind="teamContactsPerManager"></b> в день</dd></div>
+                <div><dt>Доступно часов</dt><dd><b data-bind="teamCapacity"></b> ч против <span data-bind="teamDemand"></span> ч</dd></div>
+              </dl>
+              <p class="calc__message" data-bind="teamMessage"></p>
+              <p class="calc__legend">
+                Дефицит — загрузка выше 100%, баланс — от <span data-bind="balanceFloorPct"></span>% до 100%, резерв — ниже <span data-bind="balanceFloorPct"></span>%.
+              </p>
+            </article>
+
+            <article class="card staffing">
+              <h3>Сколько людей нужно (обычный день)</h3>
+              <ol class="steps">
+                <li>
+                  <span class="steps__label">Расчётная потребность</span>
+                  <span class="steps__calc"><span data-bind="demandHours"></span> ч ÷ <span data-bind="usefulHours"></span> ч = <span data-bind="requiredRaw"></span></span>
+                  <b class="steps__result"><span data-bind="requiredPerShift"></span> в смену</b>
+                </li>
+                <li>
+                  <span class="steps__label">Базовый штат, график 5/2</span>
+                  <span class="steps__calc"><span data-bind="requiredPerShift"></span> × <span data-bind="daysPerWeek"></span> дней ÷ <span data-bind="shiftsStandard"></span> смен = <span data-bind="baseRaw"></span></span>
+                  <b class="steps__result"><span data-bind="baseHeadcount"></span> человек</b>
+                </li>
+                <li class="steps__final">
+                  <span class="steps__label">Штат с резервом на отпуска, болезни и пики</span>
+                  <span class="steps__calc"><span data-bind="baseRaw"></span> × (1 + <span data-bind="reservePct"></span>%) = <span data-bind="reserveRaw"></span></span>
+                  <b class="steps__result"><span data-bind="reserveHeadcount"></span> человек</b>
+                </li>
+              </ol>
+              <p class="muted">
+                Если сотрудник работает 6 смен в неделю: <b data-bind="alt6Base"></b> в базе и <b data-bind="alt6Reserve"></b> с резервом.
+                В пик запуска нужно <b data-bind="launchRequired"></b>–<b data-bind="peakRequired"></b> человек в смену — такой штат
+                держать постоянно не нужно.
+              </p>
+              <button type="button" class="btn btn--primary" data-open-reco>Показать рекомендацию</button>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <details class="details">
+          <summary>Допущения и ограничения расчёта</summary>
+          <ul class="details__list">
+            <li>Все цифры условные и взяты из задания; внешние источники не использовались.</li>
+            <li>Потребность <span data-bind="demandHours"></span> ч/день, <span data-bind="usefulHours"></span> полезных часов за смену и 7 рабочих дней — допущения из задания.</li>
+            <li>Резерв <span data-bind="reservePct"></span>% на отпуска и болезни — наше допущение, в данных он не задан.</li>
+            <li>Для дней запуска объём работы масштабируется пропорционально числу контактов (в пик горячих заявок больше, чем в норме, — реальная потребность выше).</li>
+            <li>Оценка оплат в день применяет конверсии воронки к объёму выбранного месяца.</li>
+          </ul>
+        </details>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="reco" aria-labelledby="reco-title">
+      <div class="modal__panel">
+        <button type="button" class="modal__close" data-close-reco aria-label="Закрыть">×</button>
+        <p class="eyebrow eyebrow--dark">Управленческий вывод</p>
+        <h2 id="reco-title">Переходить — да, поэтапно</h2>
+        <p class="modal__lead">
+          Собственная команда из <b data-bind="reserveHeadcount"></b> менеджеров плюс подрядчик как страховка на пики запусков.
+        </p>
+
+        <h3>Почему</h3>
+        <ul class="modal__list">
+          <li>
+            Поток вырос в <b data-bind="growthX"></b>× (<span data-bind="juneWarm"></span> → <span data-bind="augWarm"></span> контактов в день),
+            <b data-bind="eveningShare"></b>% приходит за 4 вечерних часа. Такой график проще держать собственным расписанием.
+          </li>
+          <li>
+            Скорость низкая: медиана первого касания — <b data-bind="speedMedian"></b>, за 15 минут отвечают только
+            <b data-bind="speed15"></b>%. Горячая заявка доходит до оплаты в <b data-bind="hotPaid"></b>% случаев против
+            <b data-bind="warmPaid"></b>% у тёплого контакта.
+          </li>
+          <li>
+            Численности подрядчика хватает (≈<b data-bind="cActivityTotal"></b> ч активности против
+            <b data-bind="demandHours"></b> ч работы). Не хватает управляемости: расписания, приоритетов и контроля.
+          </li>
+        </ul>
+
+        <h3>Как переходить</h3>
+        <ol class="modal__list">
+          <li>
+            Набрать <b data-bind="reserveHeadcount"></b> менеджеров: <b data-bind="requiredPerShift"></b> в смену,
+            <b data-bind="baseHeadcount"></b> — база при 5/2 и <b data-bind="reservePct"></b>% резерва на отпуска и болезни.
+          </li>
+          <li>
+            Поставить смены на вечер: в окне <span data-bind="eveningWindow"></span> приходится ≈<span data-bind="eveningWorkHours"></span> ч работы, то есть нужно ≈<b data-bind="eveningSimultaneous"></b> менеджеров онлайн одновременно.
+          </li>
+          <li>
+            Горячим заявкам — живой первый контакт, автоответ его не заменяет. Контролировать долю ответов за 15 минут (сейчас
+            <span data-bind="speed15"></span>%).
+          </li>
+          <li>
+            Пики запусков (<span data-bind="launchDays"></span> дня, до <span data-bind="launchPeak"></span> контактов) постоянным штатом не закрывать:
+            нужно <span data-bind="launchRequired"></span>–<span data-bind="peakRequired"></span> менеджеров в смену. На эти дни оставить подрядчика или подработку.
+          </li>
+          <li>Переключать поток постепенно: сначала горячие заявки, затем тёплые; подрядчика отключать по мере выхода на целевую скорость ответа.</li>
+        </ol>
+
+        <p class="modal__scenario"><b>Ваш сценарий:</b> <span data-bind="recoScenario"></span></p>
+
+        <div class="modal__actions">
+          <a class="btn btn--primary" href="#team" data-close-reco>Вернуться к калькулятору</a>
+          <button type="button" class="btn btn--ghost-dark" data-close-reco>Закрыть</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
